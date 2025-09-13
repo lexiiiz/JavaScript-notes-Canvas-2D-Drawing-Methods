@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Canvas 2D API — Full Demo (All in One HTML)</title>
+  <style>
+    :root { --bg:#0b1220; --panel:#111a2b; --ink:#cfe7ff; --muted:#8aa6c3; --accent:#7ee787; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji"; background: var(--bg); color: var(--ink); }
+    header { padding: 24px; border-bottom: 1px solid #1e2a40; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    header p { margin: 0; color: var(--muted); }
+    main { padding: 20px; display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+    section { background: var(--panel); border: 1px solid #1e2a40; border-radius: 12px; padding: 14px; box-shadow: 0 0 0 1px rgba(255,255,255,0.02) inset; }
+    h2 { margin: 0 0 8px; font-size: 16px; color: var(--accent); letter-spacing: .3px; }
+    p.desc { margin: 0 0 10px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+    canvas { width: 100%; height: auto; display: block; background: #0e1728; border-radius: 8px; }
+    footer { padding: 14px 20px; color: var(--muted); border-top: 1px solid #1e2a40; text-align: center; }
+    code { color: #a2d2ff; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Canvas 2D API — Complete Demo</h1>
+    <p>Each panel uses a <code>&lt;canvas&gt;</code> and demonstrates a category of the 2D API. Fully client‑side, no external assets.</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>1) Rectangles (fill / stroke / clear)</h2>
+      <p class="desc">Basic rectangle operations using <code>fillRect</code>, <code>strokeRect</code>, and <code>clearRect</code>.</p>
+      <canvas id="c-rects" width="320" height="200"></canvas>
+    </section>
+
+    <section>
+      <h2>2) Paths (beginPath / moveTo / lineTo / stroke / fill)</h2>
+      <p class="desc">Build a path, then render it with <code>stroke()</code> or <code>fill()</code>.</p>
+      <canvas id="c-paths" width="320" height="200"></canvas>
+    </section>
+
+    <section>
+      <h2>3) Circles & Curves (arc / bezier)</h2>
+      <p class="desc">Arcs and both quadratic/cubic Bézier curves.</p>
+      <canvas id="c-curves" width="320" height="200"></canvas>
+    </section>
+
+    <section>
+      <h2>4) Rounded Rectangles</h2>
+      <p class="desc">Using modern <code>roundRect</code> when available (falls back to manual path).</p>
+      <canvas id="c-roundrect" width="320" height="200"></canvas>
+    </section>
+
+    <section>
+      <h2>5) Text</h2>
+      <p class="desc"><code>fillText</code>, <code>strokeText</code>, alignment and baseline.</p>
+      <canvas id="c-text" width="320" height="200"></canvas>
+    </section>
+
+    <section>
+      <h2>6) Images (synthetic)</h2>
+      <p class="desc">We synthesize an image via offscreen canvas, then use <code>drawImage</code> and cropping.</p>
+      <canvas id="c-images" width="320" height="200"></canvas>
+    </section>
+
+    <section>
+      <h2>7) Gradients & Patterns</h2>
+      <p class="desc">Linear/radial gradients and pattern fills (pattern from generated checkerboard).</p>
+      <canvas id="c-gradients" width="320" height="200"></canvas>
+    </section>
+
+    <section>
+      <h2>8) Transformations</h2>
+      <p class="desc">Translate, rotate, scale, save/restore.</p>
+      <canvas id="c-transform" width="320" height="200"></canvas>
+    </section>
+
+    <section>
+      <h2>9) Pixel Manipulation</h2>
+      <p class="desc">Get pixels, modify, and put them back.</p>
+      <canvas id="c-pixels" width="320" height="200"></canvas>
+    </section>
+
+    <section>
+      <h2>10) Advanced Effects</h2>
+      <p class="desc">Global alpha, compositing, and shadows.</p>
+      <canvas id="c-advanced" width="320" height="200"></canvas>
+    </section>
+  </main>
+
+  <footer>
+    Built for learning: inspect the source to see how each panel is drawn ✨
+  </footer>
+
+  <script>
+    // ---------- Helpers: devicePixelRatio-aware sizing ----------
+    function setupCanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      // Match internal pixel size to CSS size for crisp rendering
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // scale drawing ops to CSS pixels
+      return ctx;
+    }
+
+    // ---------- Helper: background grid (for aesthetics) ----------
+    function drawPanelBackground(ctx) {
+      const { width, height } = ctx.canvas;
+      ctx.save();
+      ctx.fillStyle = '#0e1728';
+      ctx.fillRect(0, 0, width, height);
+      // light grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      const step = 20; // 20 CSS px
+      const w = width / (window.devicePixelRatio || 1);
+      const h = height / (window.devicePixelRatio || 1);
+      for (let x = step; x < w; x += step) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, h); }
+      for (let y = step; y < h; y += step) { ctx.moveTo(0, y + 0.5); ctx.lineTo(w, y + 0.5); }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // ---------- Helper: generated pattern image via offscreen canvas ----------
+    function makeCheckerPattern(size = 16) {
+      const off = document.createElement('canvas');
+      off.width = off.height = size;
+      const c = off.getContext('2d');
+      c.fillStyle = '#2a3a57';
+      c.fillRect(0, 0, size, size);
+      c.fillStyle = '#3d5a8a';
+      c.fillRect(0, 0, size/2, size/2);
+      c.fillRect(size/2, size/2, size/2, size/2);
+      return off; // can be used as image source & pattern
+    }
+
+    // ---------- 1) Rectangles ----------
+    (function() {
+      const ctx = setupCanvas(document.getElementById('c-rects'));
+      drawPanelBackground(ctx);
+      ctx.fillStyle = '#6aa9ff';
+      ctx.fillRect(20, 20, 120, 60);
+
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(170, 25, 120, 50);
+
+      // show clearRect by first painting a big block, then clearing a hole
+      ctx.fillStyle = '#7ee787';
+      ctx.fillRect(40, 100, 220, 60);
+      ctx.clearRect(120, 120, 60, 20); // a transparent window
+    })();
+
+    // ---------- 2) Paths ----------
+    (function() {
+      const ctx = setupCanvas(document.getElementById('c-paths'));
+      drawPanelBackground(ctx);
+
+      // Star path (stroke)
+      ctx.beginPath();
+      const cx = 80, cy = 90, r1 = 50, r2 = 20, spikes = 5;
+      for (let i = 0; i < spikes * 2; i++) {
+        const angle = (Math.PI * i) / spikes;
+        const r = (i % 2 === 0) ? r1 : r2;
+        const x = cx + r * Math.cos(angle);
+        const y = cy + r * Math.sin(angle);
+        (i === 0) ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = '#ffad60';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Filled polygon
+      ctx.beginPath();
+      ctx.moveTo(200, 40);
+      ctx.lineTo(300, 70);
+      ctx.lineTo(260, 150);
+      ctx.lineTo(190, 130);
+      ctx.closePath();
+      ctx.fillStyle = '#e76f51';
+      ctx.fill();
+    })();
+
+    // ---------- 3) Circles & Curves ----------
+    (function() {
+      const ctx = setupCanvas(document.getElementById('c-curves'));
+      drawPanelBackground(ctx);
+
+      // Arc / circle
+      ctx.beginPath();
+      ctx.arc(80, 90, 45, 0, Math.PI * 2); // full circle
+      ctx.fillStyle = '#a8dadc';
+      ctx.fill();
+
+      // Quadratic bezier curve
+      ctx.beginPath();
+      ctx.moveTo(160, 140);
+      ctx.quadraticCurveTo(200, 40, 260, 140);
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Cubic bezier curve
+      ctx.beginPath();
+      ctx.moveTo(160, 60);
+      ctx.bezierCurveTo(190, 0, 260, 120, 310, 40);
+      ctx.strokeStyle = '#ef476f';
+      ctx.stroke();
+    })();
+
+    // ---------- 4) Rounded Rectangles ----------
+    (function() {
+      const ctx = setupCanvas(document.getElementById('c-roundrect'));
+      drawPanelBackground(ctx);
+
+      function roundedRectPath(ctx, x, y, w, h, r) {
+        // Manual path for older browsers
+        const rr = Math.min(r, w/2, h/2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.lineTo(x + w - rr, y);
+        ctx.arcTo(x + w, y, x + w, y + rr, rr);
+        ctx.lineTo(x + w, y + h - rr);
+        ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+        ctx.lineTo(x + rr, y + h);
+        ctx.arcTo(x, y + h, x, y + h - rr, rr);
+        ctx.lineTo(x, y + rr);
+        ctx.arcTo(x, y, x + rr, y, rr);
+        ctx.closePath();
+      }
+
+      const x = 40, y = 40, w = 240, h = 110, r = 22;
+
+      if (typeof ctx.roundRect === 'function') {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+      } else {
+        roundedRectPath(ctx, x, y, w, h, r);
+      }
+      ctx.fillStyle = '#9b5de5';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#f15bb5';
+      ctx.stroke();
+    })();
+
+    // ---------- 5) Text ----------
+    (function() {
+      const ctx = setupCanvas(document.getElementById('c-text'));
+      drawPanelBackground(ctx);
+
+      ctx.font = 'bold 28px ui-sans-serif, system-ui, Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      ctx.fillStyle = '#7ee787';
+      ctx.fillText('Filled Text', 160, 70);
+
+      ctx.strokeStyle = '#ffb703';
+      ctx.lineWidth = 2.5;
+      ctx.strokeText('Stroked Text', 160, 120);
+    })();
+
+    // ---------- 6) Images (synthetic via offscreen) ----------
+    (function() {
+      const ctx = setupCanvas(document.getElementById('c-images'));
+      drawPanelBackground(ctx);
+
+      // Create an offscreen "image"
+      const img = document.createElement('canvas');
+      img.width = img.height = 96;
+      const ic = img.getContext('2d');
+      // Gradient background
+      const g = ic.createLinearGradient(0, 0, 96, 96);
+      g.addColorStop(0, '#ffcf99');
+      g.addColorStop(1, '#f77f74');
+      ic.fillStyle = g;
+      ic.fillRect(0, 0, 96, 96);
+      // Add a circle
+      ic.beginPath();
+      ic.arc(48, 48, 28, 0, Math.PI * 2);
+      ic.fillStyle = 'rgba(0,0,0,0.25)';
+      ic.fill();
+
+      // Draw whole image
+      ctx.drawImage(img, 20, 20, 100, 100);
+      // Crop center 48x48 and draw bigger
+      ctx.drawImage(img, 24, 24, 48, 48, 150, 40, 120, 120);
+    })();
+
+    // ---------- 7) Gradients & Patterns ----------
+    (function() {
+      const ctx = setupCanvas(document.getElementById('c-gradients'));
+      drawPanelBackground(ctx);
+
+      // Linear gradient bar
+      const lg = ctx.createLinearGradient(20, 20, 300, 20);
+      lg.addColorStop(0, '#00c6ff');
+      lg.addColorStop(1, '#0072ff');
+      ctx.fillStyle = lg;
+      ctx.fillRect(20, 20, 280, 40);
+
+      // Radial gradient circle
+      const rg = ctx.createRadialGradient(90, 130, 10, 90, 130, 45);
+      rg.addColorStop(0, '#fff');
+      rg.addColorStop(1, '#3a86ff');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(90, 130, 45, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pattern from checkerboard
+      const checker = makeCheckerPattern(16);
+      const pattern = ctx.createPattern(checker, 'repeat');
+      ctx.fillStyle = pattern;
+      ctx.fillRect(170, 90, 130, 80);
+    })();
+
+    // ---------- 8) Transformations ----------
+    (function() {
+      const ctx = setupCanvas(document.getElementById('c-transform'));
+      drawPanelBackground(ctx);
+
+      // Base rect without transform
+      ctx.fillStyle = '#a8dadc';
+      ctx.fillRect(20, 20, 80, 60);
+
+      // Translate, then rotate & draw
+      ctx.save();
+      ctx.translate(150, 50);
+      ctx.rotate(Math.PI / 8);
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(-40, -30, 80, 60); // centered around origin for cleaner rotation
+      ctx.restore();
+
+      // Scale demo
+      ctx.save();
+      ctx.translate(240, 40);
+      ctx.scale(1.4, 0.8);
+      ctx.fillStyle = '#ef476f';
+      ctx.fillRect(0, 0, 70, 60);
+      ctx.restore();
+
+      // Stroke a crosshair at (150,50) to show translated origin earlier
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+      ctx.beginPath();
+      ctx.moveTo(150, 0); ctx.lineTo(150, 200);
+      ctx.moveTo(0, 50); ctx.lineTo(320, 50);
+      ctx.stroke();
+    })();
+
+    // ---------- 9) Pixel Manipulation ----------
+    (function() {
+      const ctx = setupCanvas(document.getElementById('c-pixels'));
+      drawPanelBackground(ctx);
+
+      // Draw a gradient block first
+      const g = ctx.createLinearGradient(20, 20, 300, 160);
+      g.addColorStop(0, '#84fab0');
+      g.addColorStop(1, '#8fd3f4');
+      ctx.fillStyle = g;
+      ctx.fillRect(20, 20, 280, 160);
+
+      // Grab pixels from a small region
+      const x = 110, y = 60, w = 120, h = 80;
+      const data = ctx.getImageData(x, y, w, h);
+      const arr = data.data; // RGBA sequence in [0..255]
+
+      // Invert colors for that region
+      for (let i = 0; i < arr.length; i += 4) {
+        arr[i]   = 255 - arr[i];     // R
+        arr[i+1] = 255 - arr[i+1];   // G
+        arr[i+2] = 255 - arr[i+2];   // B
+        // arr[i+3] = alpha unchanged
+      }
+      ctx.putImageData(data, x, y);
+
+      // Outline the modified region
+      ctx.strokeStyle = '#ffffffaa';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 0.5, y + 0.5, w, h);
+    })();
+
+    // ---------- 10) Advanced Effects ----------
+    (function() {
+      const ctx = setupCanvas(document.getElementById('c-advanced'));
+      drawPanelBackground(ctx);
+
+      // Global alpha stacking
+      ctx.globalAlpha = 0.6;
+      ctx.fillStyle = '#00c6ff';
+      ctx.fillRect(30, 30, 110, 80);
+      ctx.fillStyle = '#ff6b6b';
+      ctx.fillRect(80, 60, 110, 80); // overlaps, shows alpha blending
+      ctx.globalAlpha = 1;
+
+      // Compositing: draw glowing overlap with 'lighter'
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = '#7ee787';
+      ctx.beginPath(); ctx.arc(220, 70, 32, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#64b5f6';
+      ctx.beginPath(); ctx.arc(250, 95, 32, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over'; // reset to default
+
+      // Shadows
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetX = 6;
+      ctx.shadowOffsetY = 6;
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(190, 120, 100, 60);
+      // Reset shadow for future drawings
+      ctx.shadowColor = 'transparent';
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+/* ============================
+ 🎨 Canvas 2D Drawing API Notes
+ ============================ */
+
+// 1. Get Context (mandatory first step)
+const canvas = document.getElementById('myCanvas'); 
+// Get the <canvas> element from HTML (like the drawing paper)
+
+const ctx = canvas.getContext('2d'); 
+// Get the rendering context object (the "drawing tools")
+// '2d' = 2D drawing mode (points, lines, rectangles, circles, text, images)
+// ctx is the toolbox where all drawing methods are available
+
+
+/* ---------- 1. Rectangles ---------- */
+
+// Draw a filled rectangle
+ctx.fillRect(x, y, width, height);
+// (x,y) → top-left corner in pixels
+// width, height → dimensions
+// Uses the current ctx.fillStyle color
+
+// Draw a stroked rectangle (outline only)
+ctx.strokeRect(x, y, width, height);
+// Uses the current ctx.strokeStyle color and ctx.lineWidth
+
+// Clear an area (make it transparent again)
+ctx.clearRect(x, y, width, height);
+
+
+/* Fill & stroke style */
+ctx.fillStyle = 'red';     // fill color for shapes
+ctx.strokeStyle = 'blue';  // stroke color for lines/outlines
+ctx.lineWidth = 5;         // line thickness (px)
+
+
+/* ---------- 2. Paths ---------- */
+// A path = a sequence of points/lines stored in memory
+// Then you use stroke() or fill() to actually render it
+
+ctx.beginPath();   // start a new empty path
+
+ctx.moveTo(x, y);  // move the "pen" to (x,y) without drawing
+ctx.lineTo(x, y);  // draw a line from current point to (x,y)
+
+ctx.closePath();   // close the path (optional, connects back to start)
+
+ctx.stroke();      // outline the path using strokeStyle
+ctx.fill();        // fill the path using fillStyle
+
+
+/* ---------- 3. Circles & Curves ---------- */
+
+// Arc / circle
+ctx.arc(x, y, radius, startAngle, endAngle, anticlockwise);
+// (x,y) = circle center
+// radius = circle radius
+// startAngle, endAngle = in radians (Math.PI = 180°)
+// anticlockwise = true draws counterclockwise
+
+// Quadratic bezier curve (1 control point)
+ctx.quadraticCurveTo(cpx, cpy, x, y);
+// (cpx,cpy) = control point
+// (x,y) = end point
+
+// Cubic bezier curve (2 control points)
+ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y);
+
+
+/* ---------- 4. Rounded Rectangles ---------- */
+
+// Modern browsers support this
+ctx.beginPath();
+ctx.roundRect(x, y, width, height, radius);
+// radius can be a number or an array (per corner)
+// After defining the shape, render it:
+ctx.fill();
+
+
+/* ---------- 5. Text ---------- */
+ctx.font = '20px Arial';       // font size + family
+ctx.fillText('Hello', x, y);   // draw filled text
+ctx.strokeText('World', x, y); // draw outlined text
+
+ctx.textAlign = 'center';      // text alignment: left / right / center
+ctx.textBaseline = 'top';      // vertical baseline: top / middle / bottom / alphabetic
+
+
+/* ---------- 6. Images ---------- */
+
+const img = new Image();   // create a new image object
+img.src = 'xxx.png';       // set the image source
+
+// Wait for image to load before drawing
+img.onload = () => {
+  ctx.drawImage(img, x, y, width, height);
+  // (x,y) = destination top-left
+  // width,height = destination size
+};
+
+// Draw only a portion of the image (crop)
+ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+// (sx,sy,sw,sh) = source rectangle inside the image
+// (dx,dy,dw,dh) = destination rectangle on the canvas
+
+
+/* ---------- 7. Gradients & Patterns ---------- */
+
+// Linear gradient
+const grad1 = ctx.createLinearGradient(x0, y0, x1, y1);
+// defines gradient from point (x0,y0) to (x1,y1)
+grad1.addColorStop(0, 'red');   // start color
+grad1.addColorStop(1, 'blue');  // end color
+ctx.fillStyle = grad1;
+
+// Radial gradient
+const grad2 = ctx.createRadialGradient(x0,y0,r0, x1,y1,r1);
+// inner circle (x0,y0,r0) to outer circle (x1,y1,r1)
+grad2.addColorStop(0, 'white');
+grad2.addColorStop(1, 'black');
+ctx.fillStyle = grad2;
+
+// Pattern fill
+const pattern = ctx.createPattern(img, 'repeat'); 
+// modes: repeat / no-repeat / repeat-x / repeat-y
+ctx.fillStyle = pattern;
+
+
+/* ---------- 8. Transformations ---------- */
+
+// Translate: shift the origin of the canvas
+ctx.translate(x, y);
+
+// Rotate: angle in radians (Math.PI = 180°)
+ctx.rotate(angle);
+
+// Scale: stretch/shrink the drawing
+ctx.scale(sx, sy);
+
+// Save/restore the canvas state (styles, transforms, etc.)
+ctx.save();    // save current state
+ctx.restore(); // restore last saved state
+
+
+/* ---------- 9. Pixel Manipulation ---------- */
+
+// Get pixel data from an area
+const imgData = ctx.getImageData(x, y, width, height);
+// imgData.data = Uint8ClampedArray, contains RGBA values
+
+// Put pixel data back to the canvas
+ctx.putImageData(imgData, dx, dy);
+
+
+/* ---------- 10. Advanced Effects ---------- */
+
+// Transparency (applies to everything drawn)
+ctx.globalAlpha = 0.5; // 0 = fully transparent, 1 = opaque
+
+// Composite operations (blending modes)
+ctx.globalCompositeOperation = 'lighter';
+// Common modes: source-over (default), destination-over, multiply, screen, lighter, etc.
+
+// Shadows
+ctx.shadowColor = 'black';  // shadow color
+ctx.shadowBlur = 10;        // blur radius
+ctx.shadowOffsetX = 5;      // horizontal offset
+ctx.shadowOffsetY = 5;      // vertical offset
+
+
+/* ============================
+ 📌 Summary:
+ 1. Rectangles
+ 2. Paths
+ 3. Circles & Curves
+ 4. Text
+ 5. Images
+ 6. Gradients / Patterns
+ 7. Transformations
+ 8. Pixel Operations
+ 9. Advanced Effects
+ ============================ */
